@@ -208,3 +208,19 @@ def test_memory_direct_term_scales_with_nonunit_clock():
         clock=lambda t, y, a: 2.0,
     )
     np.testing.assert_allclose(np.asarray(sol_direct.ys[-1]), np.asarray(sol_fast.ys[-1]), rtol=1e-2)
+
+
+def test_r10_defi_mamba_m4_clock_gradient_health_and_fd():
+    from pathlib import Path
+    import sys
+
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from scripts.run_r10_defi_mamba_clock import verify_mamba_m4_gradients
+
+    info = verify_mamba_m4_gradients()
+    assert info["layer1_min_max_grad"] > 1e-4
+    assert info["layer2_min_max_grad"] > 1e-4
+    assert info["clock_anchor_max_grad"] > 1e-4
+    assert info["max_fd_rel_err"] < 1e-6

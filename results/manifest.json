@@ -1,6 +1,6 @@
 {
   "description": "SHA-256 provenance manifest for all archived Differentiable Renewal Network benchmark summaries.",
-  "count": 43,
+  "count": 46,
   "files": {
     "results/archived/bio_influenza_r5_complete.json": {
       "bytes": 3703,
@@ -173,6 +173,18 @@
     "results/archived/zeroshot_age0_control.json": {
       "bytes": 1220,
       "sha256": "66b9dd2c9f303a3cca0541e441dcf0d2937b92ee4fcd479b6bc7d579d177969f"
+    },
+    "results/archived/r10_defi_mamba_clock.json": {
+      "bytes": 17490,
+      "sha256": "93e9ae1894628fbf96dedb9803a961f9762721c80b97957705077d0955c11d38"
+    },
+    "results/archived/r10_zeroshot_warmstart_and_bootstraps.json": {
+      "bytes": 5647,
+      "sha256": "d33d9eb7287b9d264967dcd3aa888865a19cafdaa8be3d7e210a74bd4c10949e"
+    },
+    "results/archived/r10_theory_talbot_and_ssm_pruning.json": {
+      "bytes": 12024,
+      "sha256": "4809c5600a9e44a32b40b67dc9a91f186548ec29c59f1e1c1ca360d099fb1d7d"
     }
   }
 }

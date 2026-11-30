@@ -1,6 +1,6 @@
 {
   "status": "PASSED",
-  "verified_archive_files": 43,
+  "verified_archive_files": 46,
   "erlang16_replay": {
     "nominal_max_error": 1.2434497875801753e-14,
     "rate_sensitivity_defect": 0.26196690222597196
@@ -139,6 +139,23 @@
       "defi_mlp_dt10_logloss": 0.4351,
       "real_hemato_bt13_min_prob": -0.0002089192992191513,
       "real_helpdesk_bt13_min_prob": -0.04788547786950892
+    },
+    "r10_prop5_cor1_warmstart_boot_and_hybrid": {
+      "talbot_stiff_1e5_nq24_fwd_err": 4.060086988832978e-10,
+      "talbot_v64_stiff_speedup_vs_tsit5": 29492.9,
+      "k4_shape_frozen_bt_rms": 0.099046,
+      "s4d_pruning_ratio_1e-5": 63245.7,
+      "s4d_pruned_adam_final_mse": 0.02098,
+      "s4d_unpruned_adam_final_mse": 6.096744237587792e-14,
+      "helpdesk_warmstart_best_neural_kl": 0.0522,
+      "mooc_warmstart_best_neural_kl": 1.1419,
+      "mooc_boot_2lmamba_minus_talbot_0shot_p": 0.0,
+      "mooc_boot_2lmamba_minus_talbot_joint_p": 0.424,
+      "so_boot_fresh_talbot_minus_frailty_p": 0.0,
+      "defi_mamba_m4_bsc2base_gt60_logloss": 0.057,
+      "defi_mamba_sig_bsc2base_gt60_logloss": 0.0652,
+      "defi_mamba_m4_base2bsc_gt60_logloss": 0.1317,
+      "defi_mamba_sig_base2bsc_gt60_logloss": 0.1421
     }
   }
 }

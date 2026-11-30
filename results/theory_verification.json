@@ -6,6 +6,23 @@
     "trajectory_max_abs_error": 7.04192711087348e-10,
     "gradient_relative_l2_error": 4.914769202900149e-08
   },
+  "proposition_5_talbot_stiffness_and_sector": {
+    "stiffness_invariance": {
+      "ratio_10": {
+        "fwd_max_abs_nq20": 3.739839438132719e-09,
+        "grad_rel_l2_nq20": 2.8642846223953147e-08
+      },
+      "ratio_100000": {
+        "fwd_max_abs_nq20": 3.6780150036719306e-09,
+        "grad_rel_l2_nq20": 2.7845548227762257e-08
+      }
+    },
+    "erlang_cycle_max_pole_angle": {
+      "K2_deg": 60.0,
+      "K4_deg": 75.0,
+      "K16_deg": 86.25
+    }
+  },
   "theorems_1_2_hankel_orders": {
     "two_erlang2_alternating": 3,
     "three_erlang3_cycle": 7,
@@ -68,7 +85,7 @@
       "cone_max_shape": 9.5,
       "sup_survival_abs_error": 0.0037026443872119064,
       "sup_shape_sens_abs_error": 0.016828565936705397,
-      "calibration_seconds": 9.512081874068826
+      "calibration_seconds": 9.663069512927905
     },
     "edge_memory_hyper_metzler_col_sum_err": 1.3322676295501878e-15
   },
@@ -147,6 +164,13 @@
     "k4_ratio_rebal_log10_slope": -1.00046,
     "het433_delta_1e-4_ratio_rebal": 3157.9,
     "het433_delta_1e-4_ratio_frozen": 410776.6
+  },
+  "corollary_1_ssm_modal_pruning": {
+    "delta_1e-5_fwd_hinf": 1.2607099553281976e-05,
+    "sens_l2_floor": 0.797448,
+    "delta_1e-5_ratio": 63253.9,
+    "fwd_log10_slope": 1.0,
+    "ratio_log10_slope": -1.0
   },
   "theorem_7_two_preparation_rank": 2,
   "proposition_3_lag2_covariance": 0.5132160000000001

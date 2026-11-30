@@ -1,7 +1,7 @@
 """Audit SHA-256 provenance and replay core Differentiable Renewal Network trajectories.
 
 Verifies:
-1. Cryptographic SHA-256 digests of all 43 archived benchmark summaries.
+1. Cryptographic SHA-256 digests of all 46 archived benchmark summaries.
 2. Live pure Erlang-16 48-vs-33 trajectory equality (< 1e-12) and rate-derivative divergence.
 3. Live JAX/Diffrax R1 mouse embryonic stem-cell (ESC -> EPI -> NPC) trajectory replay
    against the archived continuous-shape optimum (discrepancy < 1e-9).
@@ -122,6 +122,9 @@ def verify_headline_numbers() -> dict:
     r8n = json.loads((ARCH / "r8_temporal_networks_upgraded.json").read_text(encoding="utf-8"))
     r8d = json.loads((ARCH / "r8_defi_upgraded.json").read_text(encoding="utf-8"))
     r8b = json.loads((ARCH / "r8_real_bt_failure.json").read_text(encoding="utf-8"))
+    r10d = json.loads((ARCH / "r10_defi_mamba_clock.json").read_text(encoding="utf-8"))
+    r10w = json.loads((ARCH / "r10_zeroshot_warmstart_and_bootstraps.json").read_text(encoding="utf-8"))
+    r10t = json.loads((ARCH / "r10_theory_talbot_and_ssm_pruning.json").read_text(encoding="utf-8"))
 
     # Finding 1: Compression, sensitivity interpolation, and Pos-Sens 33
     joint_primary = [sens["overall"]["primary"][m]["joint"] for m in ("full48", "sym33", "sp33", "sp18")]
@@ -365,6 +368,31 @@ def verify_headline_numbers() -> dict:
             "defi_mlp_dt10_logloss": round(r8d["multi_horizon_zeroshot_transfer"]["all_age_train_dt10"]["dt_10m"]["mlp_age_compounded"]["logloss"], 4),
             "real_hemato_bt13_min_prob": r8b["hematopoiesis_7node_real_bt_vs_pos_sens"]["balanced_truncation_sweep"]["r12"]["min_prob_red"],
             "real_helpdesk_bt13_min_prob": r8b["helpdesk_5node_real_bt_vs_hyper_pos_sens"]["balanced_truncation_sweep"]["r12"]["min_prob_red"],
+        },
+        "r10_prop5_cor1_warmstart_boot_and_hybrid": {
+            "talbot_stiff_1e5_nq24_fwd_err": r10t["proposition5_talbot_convergence_and_scaling"]["stiffness_invariance_sweep"][-1]["results"]["nq_24"]["fwd_max_abs"],
+            "talbot_v64_stiff_speedup_vs_tsit5": round(
+                r10t["proposition5_talbot_convergence_and_scaling"]["scaling_crossover_v32_to_512"][1]["stiff_1e4x"]["sparse_tsit5_grad_ms"]
+                / r10t["proposition5_talbot_convergence_and_scaling"]["scaling_crossover_v32_to_512"][1]["stiff_1e4x"]["talbot_dense_grad_ms"],
+                1,
+            ),
+            "k4_shape_frozen_bt_rms": r10t["theorem6_live_bt_optimization_k4"]["constant_mean_shape_opt"]["frozen_bt_9state"]["shape_rms_err"],
+            "s4d_pruning_ratio_1e-5": round(r10t["theorem6_corollary_s4d_modal_pruning"]["delta_sweep"][0]["ratio_hinf"], 1),
+            "s4d_pruned_adam_final_mse": round(r10t["theorem6_corollary_s4d_modal_pruning"]["live_adam_pruned_s4d"]["final_mse"], 5),
+            "s4d_unpruned_adam_final_mse": r10t["theorem6_corollary_s4d_modal_pruning"]["live_adam_unpruned_s4d"]["final_mse"],
+            "helpdesk_warmstart_best_neural_kl": min(
+                v["clamped_warmstart_or_shifted_mean"] for v in r10w["helpdesk_5fold_warmstart_control"].values()
+            ),
+            "mooc_warmstart_best_neural_kl": min(
+                v["clamped_warmstart_or_shifted_aged_kl"] for v in r10w["mooc_warmstart_control"].values()
+            ),
+            "mooc_boot_2lmamba_minus_talbot_0shot_p": r10w["mooc_user_bootstrap"]["zeroshot_aged_vs_talbot"]["deep_2layer_mamba_minus_talbot"]["p_value"],
+            "mooc_boot_2lmamba_minus_talbot_joint_p": r10w["mooc_user_bootstrap"]["joint_aged_vs_talbot"]["deep_2layer_mamba_minus_talbot"]["p_value"],
+            "so_boot_fresh_talbot_minus_frailty_p": r10w["stackoverflow_user_bootstrap"]["fresh_talbot_minus_frailty_g3"]["p_value"],
+            "defi_mamba_m4_bsc2base_gt60_logloss": round(r10d["regime_c_bsc_to_base_young"]["mamba_2l_m4_clock"]["gt60"]["logloss"], 4),
+            "defi_mamba_sig_bsc2base_gt60_logloss": round(r10d["regime_c_bsc_to_base_young"]["mamba_2l_sigmoid"]["gt60"]["logloss"], 4),
+            "defi_mamba_m4_base2bsc_gt60_logloss": round(r10d["regime_c_base_to_bsc_young"]["mamba_2l_m4_clock"]["gt60"]["logloss"], 4),
+            "defi_mamba_sig_base2bsc_gt60_logloss": round(r10d["regime_c_base_to_bsc_young"]["mamba_2l_sigmoid"]["gt60"]["logloss"], 4),
         },
     }
 

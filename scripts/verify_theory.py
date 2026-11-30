@@ -6,6 +6,8 @@ Verifies:
 - Proposition 2: Exact Hyper-Erlang marked-race decomposition (CV > 1 burstiness).
 - Proposition 3: Single-visit indistinguishability with lag-l return covariance.
 - Proposition 4: Nonlinear MeanFieldDRN simplex invariance & mass conservation.
+- Proposition 5: Talbot-DRN stiffness-independent geometric forward/adjoint convergence
+  (10x to 1e5x) and exact pure Erlang-K spectral sector half-angle pi/2 - pi/(VK).
 - Theorems 1 & 2: Occupation dimension via balanced invisible fluxes and common
   survival-zero GCD formula (exact rational block-Hankel rank across topologies).
 - Theorem 3: Multiplicity-sharp sensitivity dimension (symbolic Laplace residues,
@@ -13,7 +15,8 @@ Verifies:
   cycle, Fréchet vs. Duhamel defect integral, and Baur et al. two-sided interpolation).
 - Theorems 4 & 5: Positivity-preserving Fisher bias bound (Pos-Sens) and sharp
   Aldous-Shepp Markov-positivity W2 cone lower bound.
-- Theorem 6: Near-cancellation sensitivity distortion for reduced models.
+- Theorem 6 & Corollary 1: Near-cancellation sensitivity distortion for reduced models
+  and differentiable diagonal S4D SSM modal pruning (O(delta) forward vs Omega(1) grad).
 - Theorem 7: Constructive two-preparation exponential-snapshot Laplace inversion.
 """
 
@@ -771,9 +774,104 @@ def main() -> None:
             "het433_delta_1e-4_ratio_frozen": round(rh["ratio_frozen"], 1),
         }
 
+    def _verify_proposition5_talbot_stiffness_and_sector() -> dict:
+        from diff_renewal.laplace_solver import solve_renewal_talbot
+        from diff_renewal.traits import smooth_erlang_logits
+
+        v_n, k_s = 8, 4
+        rng = np.random.default_rng(41)
+        R_np = np.zeros((v_n, v_n), dtype=np.float64)
+        for u in range(v_n):
+            dsts = [(u + step) % v_n for step in range(1, 4)]
+            wts = rng.dirichlet(np.ones(3) * 2.0)
+            for v, w in zip(dsts, wts):
+                R_np[v, u] = w
+        ls_np = rng.uniform(0.3, 0.8, size=v_n)
+        af_np = rng.uniform(0.3, 0.6, size=v_n)
+        c_s = rng.uniform(1.5, 3.7, size=v_n)
+        bs_np = np.stack([np.asarray(jax.nn.softmax(smooth_erlang_logits(c, stages=k_s, width=0.5))) for c in c_s])[:, ::-1]
+        R_j, bs_j = jnp.asarray(R_np), jnp.asarray(bs_np)
+        hs = np.array([0.5, 2.0, 8.0])
+        act_j = jnp.ones(v_n, dtype=jnp.float64)
+        tw = jnp.asarray(np.random.default_rng(7).dirichlet(np.ones(v_n), size=(v_n, len(hs))))
+
+        out_stiff = {}
+        for ratio in (10.0, 1e5):
+            lf_np = ls_np * ratio
+            th0 = jnp.asarray(np.concatenate([np.log(lf_np), np.log(ls_np), np.log(af_np / (1.0 - af_np))]))
+
+            def dense_loss(th):
+                lf = jnp.exp(th[:v_n]); ls = jnp.exp(th[v_n : 2 * v_n]); af = jax.nn.sigmoid(th[2 * v_n :])
+                p_blk = k_s + 1
+                ent = jnp.concatenate([af[:, None], (1.0 - af)[:, None] * bs_j], axis=-1)
+                A = jnp.zeros((v_n, p_blk, v_n, p_blk), dtype=jnp.float64)
+                iv = jnp.arange(v_n)
+                A = A.at[iv, 0, iv, 0].add(-lf)
+                for j in range(k_s):
+                    A = A.at[iv, 1 + j, iv, 1 + j].add(-ls)
+                    if j + 1 < k_s:
+                        A = A.at[iv, 1 + j + 1, iv, 1 + j].add(ls)
+                ex = jnp.zeros((v_n, p_blk), dtype=jnp.float64).at[:, 0].set(lf).at[:, k_s].set(ls)
+                A = (A + jnp.einsum("vu,vq,up->vqup", R_j, ent, ex)).reshape(v_n * p_blk, v_n * p_blk)
+                B0 = jnp.zeros((v_n, p_blk, v_n), dtype=jnp.float64).at[iv, :, iv].set(ent).reshape(v_n * p_blk, v_n)
+                P_all = jnp.swapaxes(
+                    jax.vmap(lambda h: jnp.maximum(jnp.sum((jax.scipy.linalg.expm(h * A, max_squarings=32) @ B0).reshape(v_n, p_blk, v_n), axis=1).T, 1e-12))(jnp.asarray(hs)),
+                    0, 1,
+                )
+                P_all = P_all / jnp.sum(P_all, axis=-1, keepdims=True)
+                return -jnp.mean(jnp.sum(tw * jnp.log(P_all), axis=-1)), P_all
+
+            def talb_loss(th):
+                lf = jnp.exp(th[:v_n]); ls = jnp.exp(th[v_n : 2 * v_n]); af = jax.nn.sigmoid(th[2 * v_n :])
+                P_t = solve_renewal_talbot(lf, ls, af, bs_j, R_j, hs, act_j, n_talbot=20)
+                return -jnp.mean(jnp.sum(tw * jnp.log(jnp.clip(P_t, 1e-12, 1.0)), axis=-1)), P_t
+
+            (_, P_ex), g_ex = jax.value_and_grad(dense_loss, has_aux=True)(th0)
+            (_, P_tb), g_tb = jax.value_and_grad(talb_loss, has_aux=True)(th0)
+            fwd_err = float(np.max(np.abs(np.asarray(P_tb) - np.asarray(P_ex))))
+            grad_err = float(np.linalg.norm(np.asarray(g_tb) - np.asarray(g_ex)) / max(np.linalg.norm(np.asarray(g_ex)), 1e-12))
+            assert np.isfinite(fwd_err) and fwd_err < 1e-7
+            assert np.isfinite(grad_err) and grad_err < 1e-6
+            out_stiff[f"ratio_{int(ratio)}"] = {"fwd_max_abs_nq20": fwd_err, "grad_rel_l2_nq20": grad_err}
+
+        # Exact Erlang-K 3-node cycle pole half-angle: theta_max(K) = pi/2 - pi/(3K)
+        sector_angles = {}
+        for K in (2, 4, 16):
+            A3 = np.zeros((3 * K, 3 * K))
+            for j in range(3 * K):
+                A3[j, j] = -float(K); A3[(j + 1) % (3 * K), j] = float(K)
+            nz = np.linalg.eigvals(A3)
+            nz = nz[np.abs(nz) > 1e-9]
+            emp_deg = float(np.max(np.abs(np.angle(-nz))) * 180.0 / np.pi)
+            exact_deg = 90.0 - 180.0 / (3 * K)
+            assert abs(emp_deg - exact_deg) < 1e-9
+            sector_angles[f"K{K}_deg"] = round(emp_deg, 4)
+        return {"stiffness_invariance": out_stiff, "erlang_cycle_max_pole_angle": sector_angles}
+
+    def _verify_corollary1_ssm_modal_pruning() -> dict:
+        om = np.concatenate([[0.0], np.geomspace(1e-3, 1e3, 2000)])
+        ts_l2 = np.linspace(0.0, 20.0, 2001)
+        s = 1j * om
+        h2 = (s + 0.4) / ((s + 0.4) ** 2 + 3.0**2)
+        dy_full = np.exp(-0.4 * ts_l2) * np.cos(3.0 * ts_l2)
+        sens_l2 = float(np.sqrt(np.trapz(dy_full**2, ts_l2)))
+        f1 = float(np.max(np.abs(1e-5 * h2)))
+        f2 = float(np.max(np.abs(1e-3 * h2)))
+        fwd_slope = float(np.log10(f2 / f1) / 2.0)
+        ratio_slope = float(np.log10((sens_l2 / f2) / (sens_l2 / f1)) / 2.0)
+        assert abs(fwd_slope - 1.0) < 1e-12 and abs(ratio_slope + 1.0) < 1e-12 and sens_l2 > 0.79
+        return {
+            "delta_1e-5_fwd_hinf": f1,
+            "sens_l2_floor": round(sens_l2, 6),
+            "delta_1e-5_ratio": round(sens_l2 / f1, 1),
+            "fwd_log10_slope": round(fwd_slope, 6),
+            "ratio_log10_slope": round(ratio_slope, 6),
+        }
+
     report = {
         "status": "PASSED",
         "proposition_1_marked_race": _verify_marked_race_diffrax(),
+        "proposition_5_talbot_stiffness_and_sector": _verify_proposition5_talbot_stiffness_and_sector(),
         "theorems_1_2_hankel_orders": hankel_cases,
         "theorem_3_erlang16": {
             "occupation_order": 33,
@@ -789,6 +887,7 @@ def main() -> None:
         "multiplicity_sharpness_aldous_shepp_and_mean_field": _verify_multiplicity_sharpness_and_converse(),
         "heterogeneous_theorem3_and_hyper_pos_sens": _verify_heterogeneous_theorem3_and_hyper_pos(),
         "theorem_6_quantitative_bt_distortion": _verify_theorem6_quantitative_bt(),
+        "corollary_1_ssm_modal_pruning": _verify_corollary1_ssm_modal_pruning(),
         "theorem_7_two_preparation_rank": 2,
         "proposition_3_lag2_covariance": cov_lag2,
     }

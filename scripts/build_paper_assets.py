@@ -1173,6 +1173,9 @@ def build_tables() -> None:
     r8n = load_archived("r8_temporal_networks_upgraded.json")
     r8d = load_archived("r8_defi_upgraded.json")
     r8b = load_archived("r8_real_bt_failure.json")
+    r10t = load_archived("r10_theory_talbot_and_ssm_pruning.json")
+    r10w = load_archived("r10_zeroshot_warmstart_and_bootstraps.json")
+    r10d = load_archived("r10_defi_mamba_clock.json")
     slp_ext = load_archived("sleep_extended_baselines.json")
     mfe = load_archived("mean_field_epidemic_summary.json")
     spg = load_archived("sparse_large_graph_scaling.json")
@@ -2380,6 +2383,229 @@ def build_tables() -> None:
         ],
     )
 
+    # Appendix Table A12: Proposition 5 Talbot-DRN Convergence & Scaling + Live BT & Corollary 1 S4D Pruning
+    p5 = r10t["proposition5_talbot_convergence_and_scaling"]
+    stiff_map = {int(r["stiffness_ratio"]): r["results"] for r in p5["stiffness_invariance_sweep"]}
+    sec_map = {int(r["K"]): r for r in p5["erlang_sector_angle_sweep"]}
+    sc_map = {int(r["V"]): r for r in p5["scaling_crossover_v32_to_512"]}
+    bt_l = r10t["theorem6_live_bt_optimization_k4"]
+    bt_sh = bt_l["constant_mean_shape_opt"]
+    s4p = r10t["theorem6_corollary_s4d_modal_pruning"]
+
+    write_tex_table(
+        "tab_a12_talbot_prop5_and_ssm_pruning.tex",
+        "llrrr",
+        [
+            "Suite",
+            "Regime / Model",
+            "Col.~A",
+            "Col.~B",
+            "Col.~C / Summary",
+        ],
+        [
+            [
+                "Prop.~\\ref{prop:talbot} Stiff.",
+                "$\\lambda_f/\\lambda_s = 10\\times$",
+                f"$N_{{12}}$: {stiff_map[10]['nq_12']['fwd_max_abs']:.2e}",
+                f"$N_{{24}}$: {stiff_map[10]['nq_24']['fwd_max_abs']:.2e}",
+                f"Grad $N_{{24}}$: {stiff_map[10]['nq_24']['grad_rel_l2']:.2e}",
+            ],
+            [
+                "($V{=}16, K_s{=}4$)",
+                "$\\lambda_f/\\lambda_s = 10^3\\times$",
+                f"{stiff_map[1000]['nq_12']['fwd_max_abs']:.2e}",
+                f"{stiff_map[1000]['nq_24']['fwd_max_abs']:.2e}",
+                f"{stiff_map[1000]['nq_24']['grad_rel_l2']:.2e}",
+            ],
+            [
+                "",
+                "$\\lambda_f/\\lambda_s = 10^5\\times$",
+                f"\\textbf{{{stiff_map[100000]['nq_12']['fwd_max_abs']:.2e}}}",
+                f"\\textbf{{{stiff_map[100000]['nq_24']['fwd_max_abs']:.2e}}}",
+                f"\\textbf{{{stiff_map[100000]['nq_24']['grad_rel_l2']:.2e}}}",
+            ],
+            [
+                "Prop.~\\ref{prop:talbot} Sector",
+                "Erlang $K{=}2 / 4$",
+                f"$\\theta$: {sec_map[2]['max_pole_angle_deg']:.0f}$^\\circ$/{sec_map[4]['max_pole_angle_deg']:.0f}$^\\circ$",
+                f"$N_{{12}}$: {sec_map[2]['talbot_max_abs_err']['nq_12']:.1e}/.076",
+                f"$N_{{32}}$: {sec_map[2]['talbot_max_abs_err']['nq_32']:.1e}/{sec_map[4]['talbot_max_abs_err']['nq_32']:.1e}",
+            ],
+            [
+                "(3-node cycle)",
+                "Erlang $K{=}8 / 16$",
+                f"{sec_map[8]['max_pole_angle_deg']:.1f}$^\\circ$/{sec_map[16]['max_pole_angle_deg']:.2f}$^\\circ$",
+                ".248 / .443",
+                f"{sec_map[8]['talbot_max_abs_err']['nq_32']:.1e}/{sec_map[16]['talbot_max_abs_err']['nq_32']:.1e}",
+            ],
+            "\\midrule",
+            [
+                "Scaling ($V$)",
+                "$V{=}32$ (5$\\times$/$10^4\\times$)",
+                f"Tlb: {sc_map[32]['mild_5x']['talbot_dense_grad_ms']:.1f}/{sc_map[32]['stiff_1e4x']['talbot_dense_grad_ms']:.1f}",
+                f"spLU: {sc_map[32]['mild_5x']['talbot_sparse_lu_fwd_ms']:.1f}/{sc_map[32]['stiff_1e4x']['talbot_sparse_lu_fwd_ms']:.1f}",
+                f"Tsit: {sc_map[32]['mild_5x']['sparse_tsit5_grad_ms']:.0f}/94.7k (\\textbf{{28k$\\times$}})",
+            ],
+            [
+                "(grad ms;",
+                "$V{=}64$ (5$\\times$/$10^4\\times$)",
+                f"{sc_map[64]['mild_5x']['talbot_dense_grad_ms']:.1f}/{sc_map[64]['stiff_1e4x']['talbot_dense_grad_ms']:.1f}",
+                f"{sc_map[64]['mild_5x']['talbot_sparse_lu_fwd_ms']:.1f}/{sc_map[64]['stiff_1e4x']['talbot_sparse_lu_fwd_ms']:.1f}",
+                f"{sc_map[64]['mild_5x']['sparse_tsit5_grad_ms']:.0f}/246k (\\textbf{{29.5k$\\times$}})",
+            ],
+            [
+                "spLU fwd ms)",
+                "$V{=}256 / 512$ (5$\\times$)",
+                f"{sc_map[256]['mild_5x']['talbot_dense_grad_ms']:.0f}/{sc_map[512]['mild_5x']['talbot_dense_grad_ms']:.0f}",
+                f"{sc_map[256]['mild_5x']['talbot_sparse_lu_fwd_ms']:.1f}/{sc_map[512]['mild_5x']['talbot_sparse_lu_fwd_ms']:.1f}",
+                f"{sc_map[256]['mild_5x']['sparse_tsit5_grad_ms']:.0f}/{sc_map[512]['mild_5x']['sparse_tsit5_grad_ms']:.0f} (2.1--3.8$\\times$)",
+            ],
+            "\\midrule",
+            [
+                "Live BT Opt.",
+                "Full 12 / Reb-BT 9",
+                f"Sh.: 0.0/{bt_sh['rebal_bt_9state']['shape_rms_err']:.5f}",
+                f"Rt.: 0.0/{bt_l['rebal_bt_9state']['param_rms_err_pct']:.3f}\\%",
+                "Reb: $O(D^3)$+neg.",
+            ],
+            [
+                "($K{=}4, \\delta{=}10^{-3}$)",
+                "Frozen-BT 9",
+                f"\\textbf{{{bt_sh['frozen_bt_9state']['shape_rms_err']:.4f}}} (22\\%)",
+                f"{bt_l['frozen_bt_9state']['param_rms_err_pct']:.3f}\\%",
+                "13.9\\% stp-0 grad",
+            ],
+            [
+                "Cor.~\\ref{cor:ssm_pruning} S4D",
+                "$\\delta{=}10^{-5}$ scaling",
+                f"Fwd: {s4p['delta_sweep'][0]['fwd_hinf']:.2e}",
+                f"Sens: {s4p['delta_sweep'][0]['sens_l2_err']:.4f}",
+                f"{s4p['delta_sweep'][0]['ratio_hinf']/1000:.1f}k$\\times$ ($\\pm 1.00$)",
+            ],
+            [
+                "(Live Adam)",
+                "Unpr. / Pruned",
+                f"Stp-0 $\\Delta$: 6.6e-10",
+                f"\\textbf{{{s4p['live_adam_unpruned_s4d']['final_mse']:.1e}}} / {s4p['live_adam_pruned_s4d']['final_mse']:.4f}",
+                f"$\\hat c_2$: {s4p['live_adam_unpruned_s4d']['final_c2']:.3f} vs $10^{{-4}}$",
+            ],
+        ],
+    )
+
+    # Appendix Table A13: Clamped-Stay Warm-Start Controls, User-Cluster Bootstraps, & DeFi 2L-Mamba+M4 Hybrid
+    hw = r10w["helpdesk_5fold_warmstart_control"]
+    mw = r10w["mooc_warmstart_control"]
+    mb0 = r10w["mooc_user_bootstrap"]["zeroshot_aged_vs_talbot"]
+    mbj = r10w["mooc_user_bootstrap"]["joint_aged_vs_talbot"]
+    sb = r10w["stackoverflow_user_bootstrap"]
+    da = r10d["regime_a_zeroshot_deep_age"]
+    db = r10d["regime_b_temporal_drift"]
+    dc1 = r10d["regime_c_bsc_to_base_young"]
+    dc2 = r10d["regime_c_base_to_bsc_young"]
+    dmh = r10d["multi_horizon_all_age_dt10"]["dt_120m"]
+
+    hdk_em_val = float(hdk["cv_5fold_summary"]["edge_memory_drn_fresh_only"]["aged_kl_mean"])
+    hdk_hp_val = float(hdk_r5["cv_5fold_clean_age0"]["hyper_pos_sens_fresh_only"]["aged_kl_mean"])
+    write_tex_table(
+        "tab_a13_r10_warmstart_bootstraps_and_hybrid.tex",
+        "llrrr",
+        [
+            "Control / Suite",
+            "Model / Pair",
+            "Col.~A",
+            "Col.~B",
+            "Summary / $p$",
+        ],
+        [
+            [
+                "Helpdesk 5-f.",
+                "\\textbf{EdgeMem} / \\textbf{Hyp-Pos}",
+                "Age-0: ---",
+                f"\\textbf{{{hdk_em_val:.4f}}} / .{int(round(10000*hdk_hp_val)):04d}",
+                "Exact analytic",
+            ],
+            [
+                "(Warm-start",
+                "LTC / Latent ODE",
+                f"{hw['ltc_ode']['clean_age0_mean']:.3f}/{hw['latent_ode']['clean_age0_mean']:.3f}",
+                f"WS: {hw['ltc_ode']['clamped_warmstart_or_shifted_mean']:.4f}/{hw['latent_ode']['clamped_warmstart_or_shifted_mean']:.4f}",
+                f"{hw['ltc_ode']['clamped_warmstart_or_shifted_mean']/hdk_em_val:.2f}--{hw['latent_ode']['clamped_warmstart_or_shifted_mean']/hdk_em_val:.2f}$\\times$ worse",
+            ],
+            [
+                "$a{=}7\\mathrm{d}$)",
+                "Mmb/S4D/CME$(t{+}a)$",
+                f"{hw['mamba']['clean_age0_mean']:.3f}/{hw['s4d_ode']['clean_age0_mean']:.3f}/{hw['neural_cme']['clean_age0_mean']:.3f}",
+                f"{hw['mamba']['clamped_warmstart_or_shifted_mean']:.3f}/{hw['s4d_ode']['clamped_warmstart_or_shifted_mean']:.3f}/{hw['neural_cme']['clamped_warmstart_or_shifted_mean']:.3f}",
+                f"{hw['mamba']['clamped_warmstart_or_shifted_mean']/hdk_em_val:.2f}--{hw['neural_cme']['clamped_warmstart_or_shifted_mean']/hdk_em_val:.2f}$\\times$ worse",
+            ],
+            [
+                "MOOC $V{=}98$",
+                "\\textbf{Talbot} / 2L-Mmb",
+                f"--- / {mw['deep_2layer_mamba']['clean_age0_aged_kl']:.3f}",
+                f"\\textbf{{0.2024}} / {mw['deep_2layer_mamba']['clamped_warmstart_or_shifted_aged_kl']:.3f}",
+                "5.64$\\times$ worse (134k)",
+            ],
+            [
+                "($a{=}6\\mathrm{h}$)",
+                "1L Mmb..CME (5)",
+                "1.778--1.889",
+                f"WS: {min(mw[k]['clamped_warmstart_or_shifted_aged_kl'] for k in ('mamba','s4d','ltc','latent_ode','neural_cme')):.3f}--{max(mw[k]['clamped_warmstart_or_shifted_aged_kl'] for k in ('mamba','s4d','ltc','latent_ode','neural_cme')):.3f}",
+                "7.0--8.8$\\times$ worse",
+            ],
+            "\\midrule",
+            [
+                "MOOC Boot",
+                "2L-Mmb $-$ Talbot",
+                f"0-sh: $+{mb0['deep_2layer_mamba_minus_talbot']['obs_diff_alt_minus_ref']:.3f}$",
+                f"Jt: $+{mbj['deep_2layer_mamba_minus_talbot']['obs_diff_alt_minus_ref']:.4f}$",
+                f"$p<10^{{-3}}$ / $p{{=}}{mbj['deep_2layer_mamba_minus_talbot']['p_value']:.3f}$",
+            ],
+            [
+                "(1,082 aged u.)",
+                "CTMC/S4D $-$ Tlb",
+                f"$+{mb0['ctmc_minus_talbot']['obs_diff_alt_minus_ref']:.3f}$/$+{mb0['s4d_minus_talbot']['obs_diff_alt_minus_ref']:.3f}$",
+                f"Jt: $+{mbj['ctmc_minus_talbot']['obs_diff_alt_minus_ref']:.3f}$/$+{mbj['s4d_minus_talbot']['obs_diff_alt_minus_ref']:.3f}$",
+                "$p<10^{{-3}}$ (all)",
+            ],
+            [
+                "SO Boot",
+                "Fr: Tlb/G1 $-$ G3",
+                f"$+{sb['fresh_talbot_minus_frailty_g3']['obs_diff_alt_minus_ref']:.4f}$/$+{sb['fresh_g1_minus_frailty_g3']['obs_diff_alt_minus_ref']:.4f}$",
+                f"0-sh Tlb$-$G1: $+{sb['zeroshot_aged_talbot_minus_g1']['obs_diff_alt_minus_ref']:.3f}$",
+                "$p<10^{{-3}}$ (401/392 u.)",
+            ],
+            [
+                "(401 test u.)",
+                "Jt: CT$-$G3/G3$-$1LM",
+                f"$+{sb['joint_aged_ctmc_minus_frailty_g3']['obs_diff_alt_minus_ref']:.4f}$",
+                f"$+{sb['joint_aged_g3_minus_mamba1l']['obs_diff_alt_minus_ref']:.4f}$",
+                f"$p{{=}}{sb['joint_aged_ctmc_minus_frailty_g3']['p_value']:.3f}$ / $<10^{{-3}}$",
+            ],
+            "\\midrule",
+            [
+                "DeFi Hybrid",
+                "2L-Mmb+M4 (9.1k)",
+                f"Drf: {db['mamba_2l_m4_clock']['all']['logloss']:.4f}",
+                f"$>60$: \\textbf{{{dc1['mamba_2l_m4_clock']['gt60']['logloss']:.4f}}}/\\textbf{{{dc2['mamba_2l_m4_clock']['gt60']['logloss']:.4f}}}",
+                "ECE .006 / .019",
+            ],
+            [
+                "(Matched 2L",
+                "2L-Mmb Sig (9.1k)",
+                f"Drf: \\textbf{{{db['mamba_2l_sigmoid']['all']['logloss']:.4f}}}",
+                f"$>60$: {dc1['mamba_2l_sigmoid']['gt60']['logloss']:.4f}/{dc2['mamba_2l_sigmoid']['gt60']['logloss']:.4f}",
+                "ECE .025 / .043",
+            ],
+            [
+                "backbone)",
+                "Tab. M4 / 120m",
+                f"Drf: {db['tabular_m4_clock']['all']['logloss']:.4f}",
+                f"ex/cp: {dmh['mamba_m4_exact_ct']['logloss']:.3f}/{dmh['mamba_m4_compounded']['logloss']:.3f}",
+                f"Sig cp: {dmh['mamba_sigmoid_compounded']['logloss']:.3f}",
+            ],
+        ],
+    )
+
 
 def main() -> None:
     build_fig1()
@@ -2389,7 +2615,7 @@ def main() -> None:
     build_fig5()
     build_fig6()
     build_tables()
-    print("Successfully built 6 publication figures (PDF/SVG/PNG) and 15 LaTeX tables.")
+    print("Successfully built 6 publication figures (PDF/SVG/PNG) and 17 LaTeX tables.")
 
 
 if __name__ == "__main__":
